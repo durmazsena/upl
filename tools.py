@@ -304,84 +304,279 @@ Bu soruya önceki seçimlerini ve gösterilen ürünleri dikkate alarak kısa ve
             print(f"[LLMAgent] Follow-up answer error: {e}")
             return "Üzgünüm, sorunuzu anlayamadım. Lütfen tekrar dener misiniz?"
     
-    def classify_intent(self, user_message: str, available_categories: List[str]) -> Dict[str, Any]:
-        """Classifies user intent using LLM.
+    def detect_message_intent(self, user_message: str, context: Dict[str, Any]) -> Dict[str, Any]:
+        """Dynamically detects user intent at ANY point in the conversation.
+        
+        This is the universal intent detector that works for:
+        - Category selection questions ("hangisi daha iyi?")
+        - Product questions ("bu ürün şu bitkide işe yarar mı?")
+        - Feature selection questions
+        - New search requests
+        - Reset requests
         
         Args:
-            user_message: User's message after products are shown
-            available_categories: List of available product categories
+            user_message: User's message
+            context: {
+                "current_step": str,  # init, category_selected, awaiting_smart_category, etc.
+                "available_categories": List[str],
+                "available_options": List[str],  # Current selectable options
+                "filtered_products": List,  # Current product list
+                "selections": Dict,  # User's previous selections
+            }
         
         Returns:
             {
-                "intent": "question" | "new_search" | "reset",
-                "category": "extracted category if new_search" | None,
+                "intent": "question" | "selection" | "new_search" | "reset",
+                "answer": "LLM answer if question" | None,
+                "selected_value": "value if selection" | None,
+                "category": "category if new_search" | None,
                 "confidence": 0.0-1.0
             }
         """
         
-        print(f"[LLMAgent] Classifying intent for: '{user_message}'")
+        print(f"[LLMAgent] Detecting intent for: '{user_message}'")
         
-        # Build category list for prompt
-        categories_str = ", ".join(available_categories[:30])
+        current_step = context.get("current_step", "init")
+        available_options = context.get("available_options", [])
+        categories = context.get("available_categories", [])
+        filtered_products = context.get("filtered_products", [])
+        selections = context.get("selections", {})
         
-        prompt = f"""Kullanıcı bir ürün asistanıyla konuşuyor. Ürünler gösterildikten sonra kullanıcı şunu yazdı:
-"{user_message}"
+        # Build context for LLM
+        options_str = ", ".join(available_options[:20]) if available_options else "seçenek yok"
+        categories_str = ", ".join(categories[:15])
+        selection_summary = ", ".join([f"{k}: {v['value']}" for k, v in selections.items() if v.get('value')])
+        
+        # Build product info for context
+        product_info = []
+        for p in filtered_products[:5]:
+            title = p.title if hasattr(p, 'title') else p.get('title', '')
+            desc = (p.description[:100] if hasattr(p, 'description') else p.get('description', '')[:100]) if p else ''
+            product_info.append(f"- {title}: {desc}")
+        products_str = chr(10).join(product_info) if product_info else "Ürün listesi yok"
+        
+        prompt = f"""Sen bir tarım ürünleri satış asistanısın. Kullanıcının mesajının amacını belirle.
 
-Mevcut kategoriler: {categories_str}
+MEVCUT DURUM:
+- Adım: {current_step}
+- Kullanıcının önceki seçimleri: {selection_summary or 'Henüz seçim yok'}
+- Mevcut seçenekler: {options_str}
+- Mevcut kategoriler: {categories_str}
+- Filtrelenmiş ürünler:
+{products_str}
 
-Kullanıcının niyetini belirle ve JSON formatında yanıt ver:
+KULLANICININ MESAJI: "{user_message}"
 
-1. Eğer kullanıcı mevcut ürünler hakkında soru soruyorsa (fiyat, özellik, karşılaştırma vb.):
-   {{"intent": "question", "category": null}}
+Bu mesajın amacını belirle ve JSON formatında yanıt ver:
 
-2. Eğer kullanıcı farklı bir ürün/kategori aramak istiyorsa:
-   {{"intent": "new_search", "category": "kategori adı"}}
-   
-   ÖRNEK: 
-   - "duş bataryasına da bakalım" → {{"intent": "new_search", "category": "duş bataryası"}}
-   - "lavabo armatürü istiyorum" → {{"intent": "new_search", "category": "lavabo armatürü"}}
-   - "başka ürünlere bakmak istiyorum" → {{"intent": "new_search", "category": null}}
+1. ÜRÜN ARAMA (search): Kullanıcı ürün arıyor, bitki/kullanım alanı belirtiyor
+   Örnekler: "mısır için ürün arıyorum", "buğday için ilaç istiyorum", "domates hastalıkları için", "yabancı ot ilacı lazım"
+   ANAHTAR KELİMELER: arıyorum, istiyorum, lazım, bakıyorum, için ürün, için ilaç
+   → {{"intent": "search"}}
 
-3. Eğer kullanıcı sohbeti tamamen sıfırlamak istiyorsa:
-   {{"intent": "reset", "category": null}}
+2. SORU (question): Kullanıcı SADECE bilgi istiyor, karşılaştırma yapıyor, tavsiye istiyor (ürün aramıyor)
+   Örnekler: "hangisi daha iyi?", "bu ürün işe yarar mı?", "fiyatları nasıl?", "aralarındaki fark ne?"
+   → {{"intent": "question", "answer": "Soruya detaylı ve yardımcı cevap"}}
 
-Sadece JSON döndür, başka bir şey yazma."""
+3. SEÇİM (selection): Kullanıcı mevcut seçeneklerden birini seçiyor
+   Örnekler: "herbisitler", "fungisitler", tek kelime kategori/marka seçimi
+   → {{"intent": "selection", "selected_value": "seçilen değer"}}
+
+4. YENİ ARAMA (new_search): Kullanıcı FARKLI bir kategoriye geçmek istiyor (önceki arama tamamlandıktan sonra)
+   Örnekler: "başka ürünlere bakalım", "fungisitlere de bakayım"
+   → {{"intent": "new_search", "category": "varsa kategori adı veya null"}}
+
+5. SIFIRLAMA (reset): Kullanıcı sohbeti baştan başlatmak istiyor
+   Örnekler: "baştan başla", "sıfırla"
+   → {{"intent": "reset"}}
+
+ÖNEMLİ KURALLAR:
+- "arıyorum", "istiyorum", "lazım", "için ürün/ilaç" gibi ifadeler varsa → MUTLAKA "search" intent'i
+- Soru işareti veya karşılaştırma ifadesi varsa VE arama ifadesi YOKSA → "question" intent'i
+- Eğer intent "question" ise, "answer" alanında cevap ver. Türkçe, 2-4 cümle olsun.
+
+Sadece JSON döndür."""
 
         try:
             response = self.llm_client.chat.completions.create(
                 model="gpt-4o-mini",
                 messages=[{"role": "user", "content": prompt}],
                 response_format={"type": "json_object"},
-                max_tokens=100,
-                temperature=0.3
+                max_tokens=400,
+                temperature=0.5
             )
             
             result = json.loads(response.choices[0].message.content)
             intent = result.get("intent", "question")
-            category = result.get("category")
+            
+            print(f"[LLMAgent] Intent detected: {intent}")
             
             # Normalize category if provided
+            category = result.get("category")
             if category:
                 category = category.lower().strip()
-                # Try to match with available categories
-                for available_cat in available_categories:
-                    if category in available_cat.lower() or available_cat.lower() in category:
-                        category = available_cat
+                for cat in categories:
+                    if category in cat.lower() or cat.lower() in category:
+                        category = cat
                         break
-            
-            print(f"[LLMAgent] Intent classified: {intent}, category: {category}")
             
             return {
                 "intent": intent,
+                "answer": result.get("answer"),
+                "selected_value": result.get("selected_value"),
                 "category": category,
                 "confidence": 0.9
             }
             
         except Exception as e:
-            print(f"[LLMAgent] Intent classification error: {e}")
-            # Default to question if classification fails
+            print(f"[LLMAgent] Intent detection error: {e}")
             return {
                 "intent": "question",
+                "answer": "Üzgünüm, sorunuzu tam anlayamadım. Lütfen tekrar dener misiniz?",
+                "selected_value": None,
                 "category": None,
-                "confidence": 0.5
+                "confidence": 0.3
             }
+    
+    def classify_intent(self, user_message: str, available_categories: List[str]) -> Dict[str, Any]:
+        """Legacy method - calls detect_message_intent with minimal context."""
+        context = {
+            "current_step": "awaiting_followup",
+            "available_categories": available_categories,
+            "available_options": available_categories,
+            "filtered_products": [],
+            "selections": {}
+        }
+        result = self.detect_message_intent(user_message, context)
+        return {
+            "intent": result.get("intent", "question") if result.get("intent") != "selection" else "question",
+            "category": result.get("category"),
+            "confidence": result.get("confidence", 0.5)
+        }
+    
+    def extract_entities_from_text(self, text: str, available_categories: List[str], 
+                                    available_styles: List[str]) -> Dict[str, Any]:
+        """Extracts category, style, and other features from free text using LLM.
+        
+        This is used when user types free text instead of selecting from cards.
+        Returns extracted entities and which features are still missing.
+        
+        Args:
+            text: User's free text input
+            available_categories: List of available product categories
+            available_styles: List of available styles/usage areas
+        
+        Returns:
+            {
+                "category": "herbisitler" | None,
+                "style": "kullanim:Mısır" | None,
+                "brand": "upl" | None,
+                "additional_query": "temizlik, su tasarrufu",
+                "extracted_features": ["category", "style"],  # What was found
+                "missing_features": ["brand"],  # What should be asked
+                "confidence": 0.8
+            }
+        """
+        
+        print(f"[LLMAgent] Extracting entities from text: '{text}'")
+        
+        # Build context for LLM
+        categories_str = ", ".join(available_categories[:20])
+        styles_str = ", ".join(available_styles[:20]) if available_styles else "Kullanım alanları henüz belirlenmedi"
+        
+        prompt = f"""Sen bir ürün arama asistanısın. Kullanıcının yazdığı metinden özellikler çıkar.
+
+Kullanıcının mesajı: "{text}"
+
+Mevcut kategoriler: {categories_str}
+Mevcut kullanım alanları/stiller: {styles_str}
+
+Bu metinden çıkarabildiğin bilgileri JSON olarak döndür:
+
+{{
+    "category": "tespit edilen kategori (küçük harf) veya null",
+    "style": "tespit edilen kullanım alanı/bitki (örn: kullanim:Mısır) veya null",
+    "brand": "tespit edilen marka veya null",
+    "additional_query": "ürün özelliklerine dair ek talepler (örn: organik, hızlı etkili)",
+    "confidence": 0.0-1.0
+}}
+
+ÖNEMLİ KURALLAR:
+1. Kategori için SADECE mevcut kategorilerden birini seç (herbisitler, fungisitler, insektisitler-akarisitler, fumigantlar, bitki gelişim düzenleyiciler, yayıcı yapıştırıcılar, tohum)
+2. Kullanım alanı için bitkiyi tespit et (mısır, buğday, domates, elma vb.) ve "kullanim:Bitki" formatında yaz
+3. Eğer "yabancı ot", "ot ilacı", "herbisit" geçiyorsa → category: "herbisitler"
+4. Eğer "mantar", "küf", "fungisit" geçiyorsa → category: "fungisitler"  
+5. Eğer "böcek", "zararlı", "insektisit" geçiyorsa → category: "insektisitler-akarisitler"
+6. Tespit edemediğin alanları null bırak
+
+Sadece JSON döndür."""
+
+        try:
+            response = self.llm_client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[{"role": "user", "content": prompt}],
+                response_format={"type": "json_object"},
+                max_tokens=200,
+                temperature=0.3
+            )
+            
+            result = json.loads(response.choices[0].message.content)
+            
+            # Normalize category
+            category = result.get("category")
+            if category:
+                category = category.lower().strip()
+                # Match with available categories
+                matched = False
+                for avail_cat in available_categories:
+                    if category in avail_cat.lower() or avail_cat.lower() in category:
+                        category = avail_cat.lower()
+                        matched = True
+                        break
+                if not matched:
+                    category = None
+            
+            # Determine extracted and missing features
+            extracted_features = []
+            missing_features = []
+            
+            if category:
+                extracted_features.append("category")
+            else:
+                missing_features.append("category")
+            
+            style = result.get("style")
+            if style:
+                extracted_features.append("style")
+            else:
+                missing_features.append("style")
+            
+            brand = result.get("brand")
+            if brand:
+                extracted_features.append("brand")
+            
+            print(f"[LLMAgent] Extracted - Category: {category}, Style: {style}, Brand: {brand}")
+            print(f"[LLMAgent] Extracted features: {extracted_features}, Missing: {missing_features}")
+            
+            return {
+                "category": category,
+                "style": style,
+                "brand": brand,
+                "additional_query": result.get("additional_query", ""),
+                "extracted_features": extracted_features,
+                "missing_features": missing_features,
+                "confidence": result.get("confidence", 0.7)
+            }
+            
+        except Exception as e:
+            print(f"[LLMAgent] Entity extraction error: {e}")
+            return {
+                "category": None,
+                "style": None,
+                "brand": None,
+                "additional_query": text,
+                "extracted_features": [],
+                "missing_features": ["category", "style"],
+                "confidence": 0.3
+            }
+

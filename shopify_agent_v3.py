@@ -260,6 +260,154 @@ class DynamicFlowEngine:
             "input_mode": "card-select",
             "options": options
         }
+    
+    def _get_smart_category_selection(self, relevant_categories: List[str]):
+        """Returns category selection options filtered to specific categories."""
+        
+        # Set step to awaiting_smart_category so we can handle questions
+        self.current_step = "awaiting_smart_category"
+        self._smart_category_options = [cat.lower() for cat in relevant_categories]
+        
+        # Build category-to-image mapping
+        category_images = {}
+        for p in self.all_products:
+            cat = p.attributes.get('category', '').lower()
+            if cat and cat not in category_images and p.image_url:
+                category_images[cat] = p.image_url
+        
+        options = []
+        for cat in relevant_categories:
+            cat_lower = cat.lower()
+            options.append({
+                "id": cat_lower,
+                "label": cat.title(),
+                "value": cat_lower,
+                "badge": "Önerilen",
+                "image": category_images.get(cat_lower)
+            })
+        
+        return {
+            "type": "question",
+            "step_id": "category",
+            "text": f"Bu kullanım alanı için {len(relevant_categories)} farklı kategori buldum. Hangisiyle ilgileniyorsunuz?",
+            "input_mode": "card-select",
+            "options": options
+        }
+    
+    def _answer_category_question(self, question: str, categories: List[str]) -> str:
+        """Uses LLM to answer questions about category options."""
+        
+        # Build category descriptions
+        category_info = []
+        for cat in categories:
+            cat_products = [p for p in self.filtered_products if p.attributes.get('category', '').lower() == cat.lower()]
+            category_info.append(f"- {cat.title()}: {len(cat_products)} ürün")
+        
+        prompt = f"""Sen bir tarım ürünleri uzmanısın. Kullanıcı aşağıdaki kategoriler arasında seçim yapacak ve soru sordu.
+
+Mevcut kategoriler:
+{chr(10).join(category_info)}
+
+Kullanıcının sorusu: "{question}"
+
+Bu kategoriler hakkında kısa ve yardımcı bir cevap ver:
+- Herbisitler: Yabancı ot kontrolü için kullanılır
+- Fungisitler: Mantar hastalıklarına karşı koruma sağlar  
+- İnsektisitler-Akarisitler: Böcek ve akar zararlılarına karşı etkilidir
+- Fumigantlar: Toprak dezenfeksiyonu için kullanılır
+- Bitki Gelişim Düzenleyiciler: Bitki büyümesini optimize eder
+- Yayıcı Yapıştırıcılar: İlaçların etkinliğini artırır
+
+2-3 cümle ile hangisinin hangi durumda tercih edilmesi gerektiğini açıkla. Türkçe yanıt ver."""
+
+        try:
+            response = self.llm_agent.llm_client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[{"role": "user", "content": prompt}],
+                max_tokens=300,
+                temperature=0.7
+            )
+            return response.choices[0].message.content.strip()
+        except Exception as e:
+            print(f"[DynamicFlow] Category question error: {e}")
+            return "Her kategori farklı bir ihtiyaca yöneliktir. Herbisitler yabancı otlar için, fungisitler mantarlar için, insektisitler ise böcekler için kullanılır."
+    
+    def _build_smart_category_options(self, categories: List[str]) -> List[Dict]:
+        """Builds category options for smart selection."""
+        category_images = {}
+        for p in self.all_products:
+            cat = p.attributes.get('category', '').lower()
+            if cat and cat not in category_images and p.image_url:
+                category_images[cat] = p.image_url
+        
+        options = []
+        for cat in categories:
+            cat_lower = cat.lower()
+            options.append({
+                "id": cat_lower,
+                "label": cat.title(),
+                "value": cat_lower,
+                "badge": "Önerilen",
+                "image": category_images.get(cat_lower)
+            })
+        return options
+    
+    def _build_question_response(self, answer: str, current_options: List[str]) -> Dict[str, Any]:
+        """Builds a response for a question that keeps the current step context.
+        
+        This allows the user to get an answer but continue where they left off.
+        """
+        
+        # Build options with images
+        if self.current_step == "awaiting_smart_category":
+            options = self._build_smart_category_options(current_options)
+            follow_up = f"\n\n📋 {len(current_options)} kategori seçeneğiniz var. Hangisini tercih edersiniz?"
+            step_id = "category"
+        elif self.current_step == "init" or not self.selections:
+            # Category selection
+            category_images = {}
+            for p in self.all_products:
+                cat = p.attributes.get('category', '').lower()
+                if cat and cat not in category_images and p.image_url:
+                    category_images[cat] = p.image_url
+            
+            options = []
+            for cat in current_options[:10]:
+                cat_lower = cat.lower()
+                options.append({
+                    "id": cat_lower,
+                    "label": cat.title(),
+                    "value": cat_lower,
+                    "image": category_images.get(cat_lower)
+                })
+            follow_up = "\n\n📋 Hangi kategoriyle devam etmek istersiniz?"
+            step_id = "category"
+        else:
+            # Feature selection (color, brand, style, etc.)
+            current_feature = self._get_current_asking_feature()
+            step_id = current_feature["key"] if current_feature else "feature"
+            
+            options = []
+            for v in current_options[:10]:
+                options.append({
+                    "id": v,
+                    "label": v.title(),
+                    "value": v
+                })
+            options.append({
+                "id": "fark_etmez",
+                "label": "Fark Etmez",
+                "value": "fark etmez"
+            })
+            follow_up = "\n\n📋 Seçiminizi yapabilir misiniz?"
+        
+        return {
+            "type": "question_response",
+            "step_id": step_id,
+            "text": answer + follow_up,
+            "input_mode": "card-select",
+            "options": options
+        }
         
     def get_initial_step(self):
         """Step 1: Returns category selection options (full reset)."""
@@ -330,7 +478,13 @@ class DynamicFlowEngine:
         return self._get_next_feature_question()
     
     def process_selection_from_message(self, message: str) -> Dict[str, Any]:
-        """Infers the current step and processes the message as a selection."""
+        """Infers the current step and processes the message as a selection.
+        
+        Smart flow:
+        - If user selects from card → direct processing (no LLM)
+        - If user types free text at category step → LLM entity extraction
+        - Extracted entities are auto-applied, missing ones are asked via cards
+        """
         
         # Add user message to conversation history
         self.conversation_history.append({"role": "user", "content": message})
@@ -339,8 +493,230 @@ class DynamicFlowEngine:
         if self.current_step == "awaiting_followup":
             return self._handle_followup_question(message)
         
+        # Handle additional_input step BEFORE intent detection
+        # This ensures "yok" and similar responses are processed correctly
+        if self.current_step == "asking_additional":
+            print(f"[DynamicFlow] Processing additional_input: '{message}'")
+            return self.process_selection("additional_input", message)
+        
+        # ═══════════════════════════════════════════════════════════════════
+        # UNIVERSAL DYNAMIC INTENT DETECTION
+        # This runs BEFORE entity extraction to catch questions at ANY point
+        # ═══════════════════════════════════════════════════════════════════
+        
+        message_lower = message.lower().strip()
+        
+        # Get available categories for context
+        available_categories = list(set(
+            p.attributes.get('category', '').lower() 
+            for p in self.all_products 
+            if p.attributes.get('category')
+        ))
+        
+        # Get current available options based on step
+        current_options = []
+        if self.current_step == "awaiting_smart_category":
+            current_options = getattr(self, '_smart_category_options', [])
+        elif self.current_step == "init" or not self.selections:
+            current_options = available_categories
+        else:
+            # Get options from current feature being asked
+            current_feature = self._get_current_asking_feature()
+            if current_feature:
+                current_options = self._extract_feature_values(current_feature["key"])
+        
+        # Quick check: Is this a direct selection from available options?
+        is_direct_selection = message_lower in [opt.lower() for opt in current_options]
+        
+        # If NOT a direct selection, use dynamic intent detection
+        if not is_direct_selection and self.llm_agent:
+            print(f"[DynamicFlow] Running dynamic intent detection for: '{message}'")
+            
+            # Build context for LLM
+            intent_context = {
+                "current_step": self.current_step,
+                "available_categories": available_categories,
+                "available_options": current_options,
+                "filtered_products": self.filtered_products[:5],
+                "selections": self.selections
+            }
+            
+            # Detect intent
+            intent_result = self.llm_agent.detect_message_intent(message, intent_context)
+            intent = intent_result.get("intent", "selection")
+            
+            print(f"[DynamicFlow] Intent detected: {intent}")
+            
+            # Handle based on intent
+            if intent == "question":
+                answer = intent_result.get("answer", "")
+                if answer:
+                    # Add to conversation history
+                    self.conversation_history.append({"role": "assistant", "content": answer})
+                    
+                    # Return the answer but keep current step context
+                    return self._build_question_response(answer, current_options)
+            
+            elif intent == "reset":
+                return self.get_initial_step()
+            
+            elif intent == "new_search":
+                category = intent_result.get("category")
+                return self.start_new_search() if not category else self.process_selection("category", category)
+            
+            elif intent == "search":
+                # This is a product search request - continue with entity extraction
+                print(f"[DynamicFlow] Search intent detected, continuing to entity extraction")
+                # Don't return, let it fall through to entity extraction below
+                pass
+            
+            elif intent == "selection":
+                selected_value = intent_result.get("selected_value")
+                if selected_value:
+                    # LLM determined this is a selection - process it
+                    message = selected_value  # Use the extracted value
+                    message_lower = selected_value.lower().strip()
+        
+        # ═══════════════════════════════════════════════════════════════════
+        # END DYNAMIC INTENT DETECTION - Continue with normal flow
+        # ═══════════════════════════════════════════════════════════════════
+        
+        # Handle smart category selection (direct category selection)
+        if self.current_step == "awaiting_smart_category":
+            smart_options = getattr(self, '_smart_category_options', [])
+            if message_lower in smart_options:
+                print(f"[DynamicFlow] Smart category selected: '{message}'")
+                return self.process_selection("category", message)
+        
+        # SMART DETECTION: At category step, check if message is a valid category or free text
         if self.current_step == "init" or not self.selections:
-            return self.process_selection("category", message)
+            message_lower = message.lower().strip()
+            
+            # Get available categories
+            available_categories = list(set(
+                p.attributes.get('category', '').lower() 
+                for p in self.all_products 
+                if p.attributes.get('category')
+            ))
+            
+            # Check if message is an exact category match (card selection)
+            is_exact_category = message_lower in available_categories
+            
+            if is_exact_category:
+                # Card selection - direct processing
+                print(f"[DynamicFlow] Card selection detected: '{message}'")
+                return self.process_selection("category", message)
+            
+            # Free text detected - use LLM to extract entities
+            if self.llm_agent:
+                print(f"[DynamicFlow] Free text detected, using LLM extraction: '{message}'")
+                
+                # Get available styles for LLM context
+                available_styles = self._get_all_available_styles()
+                
+                # Extract entities using LLM
+                extracted = self.llm_agent.extract_entities_from_text(
+                    text=message,
+                    available_categories=available_categories,
+                    available_styles=available_styles
+                )
+                
+                # Apply extracted category if found
+                if extracted.get("category"):
+                    self.selections["category"] = {
+                        "value": extracted["category"],
+                        "importance": 0.8
+                    }
+                    self.filtered_products = self._filter_by_category(extracted["category"])
+                    self.current_step = "category_selected"
+                    print(f"[DynamicFlow] Auto-applied category: {extracted['category']}, {len(self.filtered_products)} products")
+                
+                # Apply extracted style if found (before category is determined)
+                if extracted.get("style") and not extracted.get("category"):
+                    # First, filter ALL products by style to find matching ones
+                    style_value = extracted["style"].lower()
+                    style_filtered = []
+                    for p in self.all_products:
+                        style_attr = p.attributes.get('style', '').lower()
+                        kullanim = p.attributes.get('kullanim_alani', '').lower()
+                        if style_value in style_attr or style_value.replace('kullanim:', '') in kullanim:
+                            style_filtered.append(p)
+                    
+                    if style_filtered:
+                        self.filtered_products = style_filtered
+                        print(f"[DynamicFlow] Style filtered to {len(style_filtered)} products")
+                        
+                        # Check categories of filtered products
+                        categories = set(p.attributes.get('category', '').lower() for p in style_filtered if p.attributes.get('category'))
+                        
+                        if len(categories) == 1:
+                            # All same category - auto apply and continue
+                            single_category = list(categories)[0]
+                            self.selections["category"] = {"value": single_category, "importance": 0.8}
+                            self.selections["style"] = {"value": extracted["style"], "importance": 0.8}
+                            self.current_step = "category_selected"
+                            self.current_feature_index = 1  # Skip style question
+                            print(f"[DynamicFlow] All products in same category '{single_category}', auto-applied")
+                            
+                            # If few products, go to finalize
+                            if len(self.filtered_products) <= 5:
+                                return self._finalize_with_strategy()
+                            return self._get_next_feature_question()
+                        else:
+                            # Different categories - show only relevant categories
+                            self.selections["style"] = {"value": extracted["style"], "importance": 0.8}
+                            print(f"[DynamicFlow] Multiple categories found: {categories}, asking user")
+                            return self._get_smart_category_selection(list(categories))
+                    else:
+                        # No products match style, ask for category
+                        print(f"[DynamicFlow] No products match style '{style_value}'")
+                        return self._get_category_selection()
+                
+                # Apply style if category was already set
+                elif extracted.get("style") and extracted.get("category"):
+                    self.selections["style"] = {
+                        "value": extracted["style"],
+                        "importance": 0.8
+                    }
+                    self.filtered_products = self._filter_products()
+                    self.current_feature_index = 1
+                    print(f"[DynamicFlow] Auto-applied style: {extracted['style']}, {len(self.filtered_products)} products")
+                
+                # Apply extracted brand if found
+                if extracted.get("brand"):
+                    self.selections["brand"] = {
+                        "value": extracted["brand"],
+                        "importance": 0.8
+                    }
+                    self.filtered_products = self._filter_products()
+                    print(f"[DynamicFlow] Auto-applied brand: {extracted['brand']}")
+                
+                # Store additional query for later scoring
+                if extracted.get("additional_query"):
+                    self.selections["_additional_query"] = {
+                        "value": extracted["additional_query"],
+                        "importance": 0.5
+                    }
+                
+                # Determine next question based on what's missing
+                missing = extracted.get("missing_features", [])
+                
+                # If category is missing, ask for it
+                if "category" in missing and not extracted.get("category"):
+                    return self._get_category_selection()
+                
+                # If we have category, continue with next features
+                self.questions_asked = len(extracted.get("extracted_features", []))
+                
+                # If enough info extracted and few products, go to finalize
+                if len(self.filtered_products) <= 3 and self.questions_asked >= 2:
+                    return self._finalize_with_strategy()
+                
+                # Otherwise, ask next missing feature
+                return self._get_next_feature_question()
+            else:
+                # No LLM available, treat as category selection
+                return self.process_selection("category", message)
         
         if self.current_step == "asking_additional":
             return self.process_selection("additional_input", message)
@@ -572,6 +948,22 @@ class DynamicFlowEngine:
         if self.current_feature_index < len(self.FEATURE_ORDER):
             return self.FEATURE_ORDER[self.current_feature_index]
         return None
+    
+    def _get_all_available_styles(self) -> List[str]:
+        """Gets all available style/usage area values from products."""
+        styles = set()
+        for p in self.all_products:
+            style = p.attributes.get('style', '')
+            if style and style.lower() not in ['belirsiz', 'standart', '']:
+                styles.add(style)
+            # Also extract from kullanim_alani if present
+            kullanim = p.attributes.get('kullanim_alani', '')
+            if kullanim:
+                for k in kullanim.split(','):
+                    k = k.strip()
+                    if k:
+                        styles.add(f"kullanim:{k}")
+        return list(styles)[:30]
     
     def _extract_feature_values(self, feature_key: str) -> List[str]:
         """Extracts unique values for a feature from filtered products."""
