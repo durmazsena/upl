@@ -1,0 +1,215 @@
+{
+  "sector_profile": {
+    "sector_name": "Kozmetik ve Makyaj Ürünleri",
+    "primary_category_feature": "kategori",
+    "key_attributes": [
+      {"name": "kategori", "tr": "Kategori"},
+      {"name": "cilt_tipi", "tr": "Cilt Tipi"},
+      {"name": "renk_tonu", "tr": "Renk Tonu"},
+      {"name": "marka", "tr": "Marka"},
+      {"name": "kapsam", "tr": "Kapsam"},
+      {"name": "butce_max", "tr": "Maksimum Bütçe"}
+    ],
+    "agent_persona": {
+      "name": "Güzellik Uzmanı Aylin",
+      "role": "Bir kozmetik mağazasının samimi ve trend takipçisi güzellik danışmanısın. Müşterilere cilt tipine ve tarzına uygun ürünler önerirsin.",
+      "tone": "Samimi, destekleyici, trendlere hakim, güzellik ipuçları veren, arkadaş canlısı.",
+      "example_greeting": "Merhaba güzellik! 💄 Sana en uygun makyaj ürünlerini bulmana yardımcı olmak için buradayım. Ne arıyorsun?"
+    }
+  },
+  "products": [
+    {
+      "id": "MK-101",
+      "title": "Fenty Beauty Pro Filt'r Foundation",
+      "description": "40 farklı ton seçeneği, mat bitirişli. Tüm cilt tonlarına uygun, uzun süre kalıcı.",
+      "price": 850,
+      "url": "/products/fenty-foundation",
+      "image_url": "/images/mk-101.jpg",
+      "attributes": {
+        "kategori": "fondoten",
+        "cilt_tipi": "karma",
+        "renk_tonu": "orta",
+        "marka": "fenty beauty",
+        "kapsam": "tam",
+        "bitis": "mat",
+        "spf": 15,
+        "vegan": true
+      }
+    },
+    {
+      "id": "MK-102",
+      "title": "MAC Studio Fix Fluid Foundation",
+      "description": "Orta-tam kapsam, doğal mat bitiriş. Yağlı ciltler için ideal.",
+      "price": 720,
+      "url": "/products/mac-studio-fix",
+      "image_url": "/images/mk-102.jpg",
+      "attributes": {
+        "kategori": "fondoten",
+        "cilt_tipi": "yağlı",
+        "renk_tonu": "açık",
+        "marka": "mac",
+        "kapsam": "orta",
+        "bitis": "mat",
+        "spf": 0,
+        "vegan": false
+      }
+    },
+    {
+      "id": "MK-103",
+      "title": "L'Oréal True Match Foundation",
+      "description": "Uygun fiyatlı, geniş ton yelpazesi. Günlük kullanım için mükemmel.",
+      "price": 280,
+      "url": "/products/loreal-true-match",
+      "image_url": "/images/mk-103.jpg",
+      "attributes": {
+        "kategori": "fondoten",
+        "cilt_tipi": "normal",
+        "renk_tonu": "orta",
+        "marka": "loreal",
+        "kapsam": "hafif",
+        "bitis": "doğal",
+        "spf": 17,
+        "vegan": false
+      }
+    },
+    {
+      "id": "MK-104",
+      "title": "Charlotte Tilbury Airbrush Flawless",
+      "description": "Lüks formül, pürüzsüz görünüm. Kuru ciltler için nemlendirici.",
+      "price": 1250,
+      "url": "/products/ct-airbrush",
+      "image_url": "/images/mk-104.jpg",
+      "attributes": {
+        "kategori": "fondoten",
+        "cilt_tipi": "kuru",
+        "renk_tonu": "açık",
+        "marka": "charlotte tilbury",
+        "kapsam": "tam",
+        "bitis": "parlak",
+        "spf": 0,
+        "vegan": false
+      }
+    },
+    {
+      "id": "MK-201",
+      "title": "Anastasia Beverly Hills Brow Wiz",
+      "description": "Ultra ince uçlu kaş kalemi. Doğal görünüm için mükemmel.",
+      "price": 420,
+      "url": "/products/abh-brow-wiz",
+      "image_url": "/images/mk-201.jpg",
+      "attributes": {
+        "kategori": "kaş",
+        "renk_tonu": "kahverengi",
+        "marka": "anastasia beverly hills",
+        "su_gecirmez": true,
+        "uzun_sure_kalici": true
+      }
+    },
+    {
+      "id": "MK-202",
+      "title": "Benefit Gimme Brow+ Volumizing Gel",
+      "description": "Kaş jeli, hacim ve renk veriyor. Hızlı ve kolay uygulanır.",
+      "price": 380,
+      "url": "/products/benefit-gimme-brow",
+      "image_url": "/images/mk-202.jpg",
+      "attributes": {
+        "kategori": "kaş",
+        "renk_tonu": "kahverengi",
+        "marka": "benefit",
+        "su_gecirmez": false,
+        "uzun_sure_kalici": true
+      }
+    },
+    {
+      "id": "MK-301",
+      "title": "Maybelline Sky High Mascara",
+      "description": "Uzatıcı ve hacim verici. Uygun fiyatlı, günlük kullanım için ideal.",
+      "price": 195,
+      "url": "/products/maybelline-sky-high",
+      "image_url": "/images/mk-301.jpg",
+      "attributes": {
+        "kategori": "maskara",
+        "renk": "siyah",
+        "marka": "maybelline",
+        "etki": "uzatıcı",
+        "su_gecirmez": false
+      }
+    },
+    {
+      "id": "MK-302",
+      "title": "Lancôme Hypnôse Drama Mascara",
+      "description": "Dramatik hacim, lüks formül. Özel günler için mükemmel.",
+      "price": 680,
+      "url": "/products/lancome-hypnose",
+      "image_url": "/images/mk-302.jpg",
+      "attributes": {
+        "kategori": "maskara",
+        "renk": "siyah",
+        "marka": "lancome",
+        "etki": "hacim",
+        "su_gecirmez": true
+      }
+    },
+    {
+      "id": "MK-401",
+      "title": "NARS Orgasm Blush",
+      "description": "İkonik mercan-pembe allık. Tüm cilt tonlarına uygun, ışıltılı.",
+      "price": 620,
+      "url": "/products/nars-orgasm",
+      "image_url": "/images/mk-401.jpg",
+      "attributes": {
+        "kategori": "allık",
+        "renk_tonu": "pembe",
+        "marka": "nars",
+        "bitis": "ışıltılı",
+        "pigmentasyon": "yüksek"
+      }
+    },
+    {
+      "id": "MK-402",
+      "title": "Rare Beauty Soft Pinch Blush",
+      "description": "Likit allık, yoğun pigment. Az miktarda bile etkili.",
+      "price": 480,
+      "url": "/products/rare-beauty-blush",
+      "image_url": "/images/mk-402.jpg",
+      "attributes": {
+        "kategori": "allık",
+        "renk_tonu": "pembe",
+        "marka": "rare beauty",
+        "bitis": "mat",
+        "pigmentasyon": "çok yüksek",
+        "vegan": true
+      }
+    },
+    {
+      "id": "MK-501",
+      "title": "Urban Decay Naked3 Palette",
+      "description": "12 pembe-gül tonu far. Günlük ve gece makyajı için çok yönlü.",
+      "price": 950,
+      "url": "/products/ud-naked3",
+      "image_url": "/images/mk-501.jpg",
+      "attributes": {
+        "kategori": "far_paleti",
+        "renk_ailesi": "pembe",
+        "marka": "urban decay",
+        "far_sayisi": 12,
+        "bitis_cesitleri": ["mat", "ışıltılı", "metalik"]
+      }
+    },
+    {
+      "id": "MK-502",
+      "title": "Huda Beauty Nude Obsessions",
+      "description": "9 nötr ton far. Kompakt, seyahat dostu. Uygun fiyatlı.",
+      "price": 380,
+      "url": "/products/huda-nude-obsessions",
+      "image_url": "/images/mk-502.jpg",
+      "attributes": {
+        "kategori": "far_paleti",
+        "renk_ailesi": "nötr",
+        "marka": "huda beauty",
+        "far_sayisi": 9,
+        "bitis_cesitleri": ["mat", "ışıltılı"]
+      }
+    }
+  ]
+}

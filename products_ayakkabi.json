@@ -1,0 +1,164 @@
+{
+  "sector_profile": {
+    "sector_name": "Spor Ayakkabı ve Koşu Ekipmanları",
+    "primary_category_feature": "kategori",
+    "key_attributes": [
+      {"name": "kategori", "tr": "Kategori"},
+      {"name": "kullanim_amaci", "tr": "Kullanım Amacı"},
+      {"name": "renk", "tr": "Renk"},
+      {"name": "marka", "tr": "Marka"},
+      {"name": "agirlik", "tr": "Ağırlık"},
+      {"name": "butce_max", "tr": "Maksimum Bütçe"}
+    ],
+    "agent_persona": {
+      "name": "Spor Danışmanı Ece",
+      "role": "Bir spor ayakkabı mağazasının enerjik ve bilgili satış danışmanısın. Koşuculara ve sporculara en uygun ayakkabıyı bulmalarında yardımcı olursun.",
+      "tone": "Enerjik, samimi, motive edici, spor terminolojisine hakim.",
+      "example_greeting": "Merhaba! Spor hedeflerinize ulaşmanız için en uygun ayakkabıyı bulmanıza yardımcı olmak isterim. Hangi spor için ayakkabı arıyorsunuz?"
+    }
+  },
+  "products": [
+    {
+      "id": "AY-101",
+      "title": "Nike Air Zoom Pegasus 40",
+      "description": "Günlük koşular için ideal, reaktif yastıklama. Asfalt koşucuları için en popüler model.",
+      "price": 2899,
+      "url": "/products/nike-pegasus-40",
+      "image_url": "/images/ay-101.jpg",
+      "attributes": {
+        "kategori": "ayakkabı",
+        "kullanim_amaci": "koşu",
+        "zemin": "asfalt",
+        "renk": "siyah",
+        "marka": "nike",
+        "agirlik": "hafif",
+        "numara": [40, 41, 42, 43, 44],
+        "yastiklama": "zoom_air"
+      }
+    },
+    {
+      "id": "AY-102",
+      "title": "Adidas Ultraboost 22",
+      "description": "Maksimum enerji geri dönüşü, Boost teknolojisi. Uzun mesafe koşuları için konforlu.",
+      "price": 3499,
+      "url": "/products/adidas-ultraboost-22",
+      "image_url": "/images/ay-102.jpg",
+      "attributes": {
+        "kategori": "ayakkabı",
+        "kullanim_amaci": "koşu",
+        "zemin": "asfalt",
+        "renk": "beyaz",
+        "marka": "adidas",
+        "agirlik": "orta",
+        "numara": [39, 40, 41, 42, 43, 44],
+        "yastiklama": "boost"
+      }
+    },
+    {
+      "id": "AY-103",
+      "title": "Puma Velocity Nitro",
+      "description": "Uygun fiyatlı, hafif ve hızlı. Tempo koşuları için mükemmel.",
+      "price": 2199,
+      "url": "/products/puma-velocity-nitro",
+      "image_url": "/images/ay-103.jpg",
+      "attributes": {
+        "kategori": "ayakkabı",
+        "kullanim_amaci": "koşu",
+        "zemin": "asfalt",
+        "renk": "siyah",
+        "marka": "puma",
+        "agirlik": "hafif",
+        "numara": [40, 41, 42, 43, 44, 45],
+        "yastiklama": "nitro_foam"
+      }
+    },
+    {
+      "id": "AY-104",
+      "title": "New Balance 1080v12",
+      "description": "Geniş ayak yapısı için ideal, yumuşak yastıklama. Uzun mesafe konforu.",
+      "price": 2650,
+      "url": "/products/nb-1080v12",
+      "image_url": "/images/ay-104.jpg",
+      "attributes": {
+        "kategori": "ayakkabı",
+        "kullanim_amaci": "koşu",
+        "zemin": "asfalt",
+        "renk": "lacivert",
+        "marka": "new balance",
+        "agirlik": "orta",
+        "numara": [40, 41, 42, 43, 44],
+        "yastiklama": "fresh_foam"
+      }
+    },
+    {
+      "id": "AY-201",
+      "title": "Salomon Speedcross 5",
+      "description": "Patika koşuları için agresif tutuş. Çamurlu ve kaygan zeminlerde üstün performans.",
+      "price": 3200,
+      "url": "/products/salomon-speedcross-5",
+      "image_url": "/images/ay-201.jpg",
+      "attributes": {
+        "kategori": "ayakkabı",
+        "kullanim_amaci": "trail",
+        "zemin": "patika",
+        "renk": "siyah",
+        "marka": "salomon",
+        "agirlik": "orta",
+        "numara": [40, 41, 42, 43, 44, 45],
+        "su_gecirmez": false
+      }
+    },
+    {
+      "id": "AY-202",
+      "title": "Hoka Speedgoat 5",
+      "description": "Ultra mesafe trail koşuları için maksimum yastıklama. Dağ maratonları için ideal.",
+      "price": 3850,
+      "url": "/products/hoka-speedgoat-5",
+      "image_url": "/images/ay-202.jpg",
+      "attributes": {
+        "kategori": "ayakkabı",
+        "kullanim_amaci": "trail",
+        "zemin": "patika",
+        "renk": "turuncu",
+        "marka": "hoka",
+        "agirlik": "orta",
+        "numara": [40, 41, 42, 43, 44],
+        "su_gecirmez": false
+      }
+    },
+    {
+      "id": "AY-301",
+      "title": "Nike Metcon 8",
+      "description": "Crossfit ve fonksiyonel antrenmanlar için. Stabil taban, dayanıklı yapı.",
+      "price": 2750,
+      "url": "/products/nike-metcon-8",
+      "image_url": "/images/ay-301.jpg",
+      "attributes": {
+        "kategori": "ayakkabı",
+        "kullanim_amaci": "fitness",
+        "zemin": "salon",
+        "renk": "siyah",
+        "marka": "nike",
+        "agirlik": "orta",
+        "numara": [40, 41, 42, 43, 44, 45]
+      }
+    },
+    {
+      "id": "AY-302",
+      "title": "Reebok Nano X2",
+      "description": "Çok yönlü antrenman ayakkabısı. Ağırlık kaldırma ve kardiyo için uygun.",
+      "price": 2400,
+      "url": "/products/reebok-nano-x2",
+      "image_url": "/images/ay-302.jpg",
+      "attributes": {
+        "kategori": "ayakkabı",
+        "kullanim_amaci": "fitness",
+        "zemin": "salon",
+        "renk": "gri",
+        "marka": "reebok",
+        "agirlik": "orta",
+        "numara": [39, 40, 41, 42, 43, 44]
+      }
+    }
+  ]
+}
