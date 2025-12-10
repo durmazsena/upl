@@ -114,9 +114,9 @@ class DynamicFlowEngine:
     
     # Ordered feature list - questions asked in this order
     FEATURE_ORDER = [
-        {"key": "color", "tr": "Renk", "question": "Hangi renk tercih edersiniz?"},
+        {"key": "style", "tr": "Kullanım Alanı", "question": "Hangi kullanım alanı/bitki için arıyorsunuz?"},
         {"key": "brand", "tr": "Marka", "question": "Hangi markayı tercih edersiniz?"},
-        {"key": "style", "tr": "Stil", "question": "Hangi tarz/stil tercih edersiniz?"},
+        {"key": "color", "tr": "Renk", "question": "Hangi renk tercih edersiniz?"},
         {"key": "material", "tr": "Malzeme", "question": "Hangi malzeme tercih edersiniz?"},
         {"key": "price_range", "tr": "Fiyat Aralığı", "question": "Fiyat aralığınız nedir?"},
     ]

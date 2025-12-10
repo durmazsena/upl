@@ -12,7 +12,7 @@ CORS(app)  # Enable CORS for all routes
 
 # Initialize Agent
 # Ensure you have the JSON file in the same directory
-PRODUCTS_FILE = "products_shopify.json"
+PRODUCTS_FILE = "products_tarim.json"
 API_KEY = os.getenv("OPENAI_API_KEY")
 
 if not API_KEY:
